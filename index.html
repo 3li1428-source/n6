@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جدول التكليفات الإشرافية</title>
+    
+    <!-- تحميل المكتبات الضرورية -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- خطوط عربية رسمية -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* الخطوط الرسمية */
+        :root {
+            --main-font: 'Sakkal Majalla', 'Traditional Arabic', 'Amiri', serif;
+            --moe-green: #006C35; /* لون الوزارة الرسمي */
+        }
+
+        body {
+            font-family: var(--main-font) !important;
+            font-size: 18px;
+            background-color: #f3f4f6;
+        }
+
+        /* حاوية الصفحة (تشبه الورقة على الشاشة) */
+        .page-container {
+            background: white;
+            max-width: 297mm; /* عرض A4 Landscape تقريباً */
+            margin: 20px auto;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            min-height: 210mm;
+            position: relative;
+        }
+
+        /* خلفية مائية للشعار (Watermark) */
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 400px;
+            height: 400px;
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Ministry_of_Education_%28Saudi_Arabia%29.svg/1200px-Ministry_of_Education_%28Saudi_Arabia%29.svg.png');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* تنسيقات الطباعة */
+        @media print {
+            @page { 
+                size: landscape; 
+                margin: 0.5cm; /* هوامش صغيرة جداً لزيادة المساحة */
+            }
+            
+            html, body {
+                height: 100%;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                background-color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            /* تقليص حجم المحتوى ليناسب صفحة واحدة */
+            .page-container {
+                margin: 0;
+                box-shadow: none;
+                border-radius: 0;
+                width: 100%;
+                max-width: 100%;
+                padding: 5px; 
+                border: 2px solid var(--moe-green);
+                min-height: 98vh; /* تأكد من أنها تملأ الصفحة */
+                font-size: 12pt; /* تصغير الخط العام */
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            /* إجبار المتصفح على طباعة الخلفيات */
+            .force-print-bg {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* الجداول */
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                border: 1px solid #000;
+                margin-top: 5px;
+                font-size: 11pt; /* خط أصغر للجدول */
+            }
+            
+            tr { page-break-inside: avoid; }
+
+            thead th {
+                background-color: var(--moe-green) !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact;
+                padding: 4px;
+            }
+            
+            /* ترويسة الجدول العريضة */
+            thead th.title-row {
+                background-color: #f0fdf4 !important;
+                color: black !important;
+                border: 1px solid #000;
+                padding: 4px;
+                font-size: 14pt !important;
+            }
+
+            /* عناوين الأعمدة */
+            thead th.col-header {
+                border: 1px solid #000;
+                font-weight: bold;
+                font-size: 11pt !important; /* حجم الخط 11 كما طلبت */
+                padding: 4px;
+                text-align: center !important; /* توسيط العناوين */
+            }
+
+            tbody td {
+                border: 1px solid #000;
+                padding: 4px;
+                font-size: 11pt !important;
+            }
+
+            .moe-header {
+                margin-bottom: 10px;
+                padding-bottom: 5px;
+                border-bottom-width: 2px;
+            }
+            
+            .moe-header img {
+                height: 60px; /* تصغير الشعار قليلاً لتوفير المساحة */
+            }
+            
+            .moe-text p {
+                margin: 0;
+                line-height: 1.2;
+                font-size: 12pt;
+            }
+
+            /* تصغير بادجات المدارس */
+            .school-badge {
+                font-size: 10pt;
+                padding: 2px 4px;
+                min-width: auto;
+            }
+        }
+
+        /* تنسيق الترويسة الرسمية */
+        .moe-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px double var(--moe-green);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .moe-text {
+            color: var(--moe-green);
+            font-weight: bold;
+            line-height: 1.6;
+            font-size: 16px;
+        }
+
+        /* شريط التمرير */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- أيقونات SVG ---
+        const Icon = ({ path, className }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{path}</svg>;
+        const Plus = (p) => <Icon {...p} path={<><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>} />;
+        const Trash2 = (p) => <Icon {...p} path={<><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></>} />;
+        const Printer = (p) => <Icon {...p} path={<><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></>} />;
+        const CalendarIcon = (p) => <Icon {...p} path={<><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>} />;
+        const CheckSquare = (p) => <Icon {...p} path={<><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></>} />;
+        const Upload = (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></>} />;
+        const MessageCircle = (p) => <Icon {...p} path={<><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></>} />;
+
+        // --- المكونات ---
+        const Toast = ({ message }) => {
+            if (!message) return null;
+            return <div className="fixed bottom-4 left-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-bounce">{message}</div>;
+        };
+
+        const SchoolDistributionApp = () => {
+            // الحالة
+            const [activeTab, setActiveTab] = useState('assignments'); 
+            const [supervisors, setSupervisors] = useState([]);
+            const [schools, setSchools] = useState([]);
+            const [assignments, setAssignments] = useState([]);
+            const [toastMessage, setToastMessage] = useState('');
+            
+            // الشعار
+            const defaultLogo = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Ministry_of_Education_%28Saudi_Arabia%29.svg/1200px-Ministry_of_Education_%28Saudi_Arabia%29.svg.png";
+            const [logo, setLogo] = useState(defaultLogo);
+
+            // الحقول
+            const [bulkSupervisors, setBulkSupervisors] = useState('');
+            const [supervisorCategory, setSupervisorCategory] = useState('executive'); 
+            const [bulkSchools, setBulkSchools] = useState('');
+            const [schoolLevel, setSchoolLevel] = useState('primary'); 
+
+            // حقول التكليف
+            const [selectedSupervisor, setSelectedSupervisor] = useState('');
+            const [selectedSchool, setSelectedSchool] = useState('');
+            const [selectedAssignmentDate, setSelectedAssignmentDate] = useState('');
+            const [globalTaskName, setGlobalTaskName] = useState('متابعة الانضباط المدرسي');
+            const [customGlobalTask, setCustomGlobalTask] = useState('');
+            const [globalPeriod, setGlobalPeriod] = useState('');
+            const [selectedColor, setSelectedColor] = useState('#ffffff');
+
+            const showToast = (msg) => { setToastMessage(msg); setTimeout(() => setToastMessage(''), 3000); };
+
+            // التحميل والحفظ
+            useEffect(() => {
+                const load = (k) => { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; };
+                const s = load('moe_supervisors_v3'); if(s) setSupervisors(s);
+                const sc = load('moe_schools_v3'); if(sc) setSchools(sc);
+                const a = load('moe_assignments_v3'); if(a) setAssignments(a);
+                const l = localStorage.getItem('moe_custom_logo'); if(l) setLogo(l);
+            }, []);
+
+            useEffect(() => {
+                localStorage.setItem('moe_supervisors_v3', JSON.stringify(supervisors));
+                localStorage.setItem('moe_schools_v3', JSON.stringify(schools));
+                localStorage.setItem('moe_assignments_v3', JSON.stringify(assignments));
+            }, [supervisors, schools, assignments]);
+
+            // دوال المساعدة
+            const handleLogoUpload = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => { setLogo(reader.result); localStorage.setItem('moe_custom_logo', reader.result); };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const resetLogo = () => { setLogo(defaultLogo); localStorage.removeItem('moe_custom_logo'); };
+
+            const handleDateChange = (e) => {
+                const val = e.target.value;
+                if (!val) return;
+                const date = new Date(val);
+                // تنسيق هجري
+                const hijri = new Intl.DateTimeFormat('ar-SA', { calendar: 'islamic-umalqura', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+                const day = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(date);
+                setSelectedAssignmentDate(`${day} ${hijri}`);
+            };
+
+            const addData = (text, type) => {
+                if (!text.trim()) return;
+                const lines = text.split('\n').filter(l => l.trim());
+                const items = lines.map(name => ({ id: Date.now() + Math.random(), name: name.trim(), ...(type === 'sup' ? { category: supervisorCategory } : { level: schoolLevel }) }));
+                if (type === 'sup') setSupervisors([...supervisors, ...items]);
+                else setSchools([...schools, ...items]);
+                showToast(`تمت الإضافة بنجاح`);
+            };
+
+            const removeItem = (id, type) => {
+                if (type === 'sup') { setSupervisors(supervisors.filter(s => s.id !== id)); setAssignments(assignments.filter(a => a.supervisorId !== id)); }
+                else if (type === 'sch') { setSchools(schools.filter(s => s.id !== id)); setAssignments(assignments.filter(a => a.schoolId !== id)); }
+                else setAssignments(assignments.filter(a => a.id !== id));
+            };
+
+            const assign = () => {
+                if (!selectedSupervisor || !selectedSchool) { showToast('اختر المشرف والمدرسة'); return; }
+                const sup = supervisors.find(s => s.id == selectedSupervisor);
+                const sch = schools.find(s => s.id == selectedSchool);
+                setAssignments([...assignments, {
+                    id: Date.now(),
+                    supervisorId: sup.id, supervisorName: sup.name,
+                    schoolId: sch.id, schoolName: sch.name,
+                    schoolColor: selectedColor, date: selectedAssignmentDate
+                }]);
+                showToast('تم الإسناد');
+            };
+
+            // دالة واتساب
+            const sendWhatsApp = (group) => {
+                const task = globalTaskName === 'أخرى' ? customGlobalTask : globalTaskName;
+                const schoolsText = group.schools.map(s => `🏫 ${s.schoolName} ${s.date ? '(' + s.date + ')' : ''}`).join('%0a');
+                
+                const message = `السلام عليكم أ/ *${group.name}*%0a%0a` +
+                                `تم تكليفكم بالمهمة التالية:%0a` +
+                                `📋 *${task}*%0a` +
+                                `🗓️ الفترة: ${globalPeriod}%0a%0a` +
+                                `المدارس المسندة:%0a${schoolsText}%0a%0a` +
+                                `مع تمنياتنا لكم بالتوفيق.`;
+                
+                // فتح رابط واتساب (سيطلب اختيار جهة الاتصال)
+                window.open(`https://wa.me/?text=${message}`, '_blank');
+            };
+
+            const groupedAssignments = useMemo(() => {
+                const g = {};
+                assignments.forEach(a => {
+                    if (!g[a.supervisorId]) g[a.supervisorId] = { name: a.supervisorName, schools: [] };
+                    g[a.supervisorId].schools.push(a);
+                });
+                return Object.values(g);
+            }, [assignments]);
+
+            const finalTask = globalTaskName === 'أخرى' ? customGlobalTask : globalTaskName;
+
+            return (
+                <div className="min-h-screen">
+                    <Toast message={toastMessage} />
+                    
+                    {/* الحاوية الرئيسية للورقة */}
+                    <div className="page-container">
+                        
+                        {/* العلامة المائية */}
+                        <div className="watermark"></div>
+
+                        {/* الترويسة الرسمية */}
+                        <div className="moe-header">
+                            <div className="moe-text text-center w-1/3">
+                                <p>المملكة العربية السعودية</p>
+                                <p>وزارة التعليم</p>
+                                <p>الإدارة العامة للتعليم بمنطقة الرياض</p>
+                                <p>النطاق السادس</p>
+                            </div>
+                            <div className="text-center w-1/3 flex justify-center group relative">
+                                <img src={logo} alt="شعار الوزارة" className="h-28 object-contain" />
+                                <div className="absolute -bottom-6 w-full text-center opacity-0 group-hover:opacity-100 no-print transition-opacity">
+                                    <label className="cursor-pointer text-[10px] bg-gray-200 px-2 py-1 rounded text-black">
+                                        تغيير <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                                    </label>
+                                    {logo !== defaultLogo && <button onClick={resetLogo} className="mr-1 text-[10px] text-red-500 bg-white px-1 border">استعادة</button>}
+                                </div>
+                            </div>
+                            <div className="moe-text text-left w-1/3 print:invisible" style={{direction: 'ltr'}}>
+                                <p>Kingdom of Saudi Arabia</p>
+                                <p>Ministry of Education</p>
+                                <p>Riyadh Education</p>
+                                <p>Sixth Scope</p>
+                            </div>
+                            <div className="hidden print:block w-1/3">
+                                {/* مساحة فارغة للطباعة للحفاظ على التوازن */}
+                            </div>
+                        </div>
+
+                        {/* محتوى الشاشة (التحكم) - مخفي عند الطباعة */}
+                        <div className="no-print space-y-6">
+                            {/* التبويبات */}
+                            <div className="flex gap-2 border-b">
+                                <button onClick={() => setActiveTab('assignments')} className={`px-6 py-2 font-bold rounded-t-lg ${activeTab === 'assignments' ? 'bg-[#006C35] text-white' : 'bg-gray-100 text-gray-600'}`}>التكليفات والطباعة</button>
+                                <button onClick={() => setActiveTab('database')} className={`px-6 py-2 font-bold rounded-t-lg ${activeTab === 'database' ? 'bg-[#006C35] text-white' : 'bg-gray-100 text-gray-600'}`}>قاعدة البيانات</button>
+                            </div>
+
+                            {activeTab === 'database' && (
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    {/* إدارة المشرفين */}
+                                    <div className="bg-gray-50 p-4 rounded border">
+                                        <h3 className="font-bold text-lg mb-2 text-[#006C35]">إضافة مشرفين</h3>
+                                        <div className="flex gap-4 mb-2 text-sm">
+                                            <label><input type="radio" name="cat" checked={supervisorCategory === 'executive'} onChange={() => setSupervisorCategory('executive')} /> تنفيذي</label>
+                                            <label><input type="radio" name="cat" checked={supervisorCategory === 'support'} onChange={() => setSupervisorCategory('support')} /> دعم تميز</label>
+                                        </div>
+                                        <textarea className="w-full p-2 border rounded h-24 mb-2" placeholder="الأسماء..." value={bulkSupervisors} onChange={e => setBulkSupervisors(e.target.value)}></textarea>
+                                        <button onClick={() => { addData(bulkSupervisors, 'sup'); setBulkSupervisors(''); }} className="bg-[#006C35] text-white px-4 py-1 rounded w-full">إضافة</button>
+                                        <div className="mt-2 h-40 overflow-y-auto bg-white p-2 border custom-scrollbar">
+                                            {supervisors.map(s => <div key={s.id} className="flex justify-between border-b p-1 text-sm"><span>{s.name}</span><button onClick={() => removeItem(s.id, 'sup')} className="text-red-500">×</button></div>)}
+                                        </div>
+                                    </div>
+                                    {/* إدارة المدارس */}
+                                    <div className="bg-gray-50 p-4 rounded border">
+                                        <h3 className="font-bold text-lg mb-2 text-[#006C35]">إضافة مدارس</h3>
+                                        <div className="flex gap-4 mb-2 text-sm">
+                                            <label><input type="radio" name="lvl" checked={schoolLevel === 'primary'} onChange={() => setSchoolLevel('primary')} /> ابتدائي</label>
+                                            <label><input type="radio" name="lvl" checked={schoolLevel === 'middle'} onChange={() => setSchoolLevel('middle')} /> متوسط</label>
+                                            <label><input type="radio" name="lvl" checked={schoolLevel === 'high'} onChange={() => setSchoolLevel('high')} /> ثانوي</label>
+                                        </div>
+                                        <textarea className="w-full p-2 border rounded h-24 mb-2" placeholder="المدارس..." value={bulkSchools} onChange={e => setBulkSchools(e.target.value)}></textarea>
+                                        <button onClick={() => { addData(bulkSchools, 'sch'); setBulkSchools(''); }} className="bg-[#006C35] text-white px-4 py-1 rounded w-full">إضافة</button>
+                                        <div className="mt-2 h-40 overflow-y-auto bg-white p-2 border custom-scrollbar">
+                                            {schools.map(s => <div key={s.id} className="flex justify-between border-b p-1 text-sm"><span>{s.name}</span><button onClick={() => removeItem(s.id, 'sch')} className="text-red-500">×</button></div>)}
+                                        </div>
+                                    </div>
+                                    <button onClick={() => { if(confirm('مسح الكل؟')) { setSupervisors([]); setSchools([]); setAssignments([]); localStorage.clear(); } }} className="col-span-2 text-red-500 text-sm">مسح كافة البيانات</button>
+                                </div>
+                            )}
+
+                            {activeTab === 'assignments' && (
+                                <div>
+                                    {/* إعدادات التقرير */}
+                                    <div className="bg-blue-50 p-4 rounded border border-blue-200 mb-6">
+                                        <h3 className="font-bold text-blue-800 mb-2">إعدادات الطباعة</h3>
+                                        <div className="grid md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-sm font-bold">العنوان الرئيسي</label>
+                                                <div className="flex gap-2">
+                                                    <select className="border p-2 rounded flex-1" value={globalTaskName} onChange={e => setGlobalTaskName(e.target.value)}>
+                                                        <option>متابعة الانضباط المدرسي</option><option>زيارة فنية</option><option>أخرى</option>
+                                                    </select>
+                                                    {globalTaskName === 'أخرى' && <input type="text" className="border p-2 rounded flex-1" placeholder="اكتب العنوان..." value={customGlobalTask} onChange={e => setCustomGlobalTask(e.target.value)} />}
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-bold">الفترة / التاريخ (للعنوان)</label>
+                                                <input type="text" className="w-full border p-2 rounded" placeholder="مثال: الأسبوع العاشر..." value={globalPeriod} onChange={e => setGlobalPeriod(e.target.value)} />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* لوحة الإسناد */}
+                                    <div className="bg-gray-50 p-4 rounded border border-gray-200 mb-6">
+                                        <h3 className="font-bold text-[#006C35] mb-4 flex items-center gap-2"><CheckSquare className="w-5 h-5"/> إضافة تكليف</h3>
+                                        <div className="grid md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-sm font-bold">المشرف</label>
+                                                <select className="w-full p-2 border rounded" value={selectedSupervisor} onChange={e => setSelectedSupervisor(e.target.value)}>
+                                                    <option value="">-- اختر --</option>
+                                                    {supervisors.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-bold">المدرسة</label>
+                                                <select className="w-full p-2 border rounded" value={selectedSchool} onChange={e => setSelectedSchool(e.target.value)}>
+                                                    <option value="">-- اختر --</option>
+                                                    {schools.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-bold">التاريخ (تقويم أم القرى)</label>
+                                                <div className="flex gap-2">
+                                                    <div className="relative">
+                                                        <input type="date" className="opacity-0 absolute inset-0 w-full h-full cursor-pointer" onChange={handleDateChange} />
+                                                        <button className="bg-white border p-2 rounded hover:bg-gray-100"><CalendarIcon className="w-5 h-5 text-gray-600"/></button>
+                                                    </div>
+                                                    <input type="text" className="w-full p-2 border rounded bg-white" readOnly value={selectedAssignmentDate} placeholder="اختر من التقويم..." />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-bold">لون التمييز</label>
+                                                <div className="flex gap-2 mt-1">
+                                                    {['#ffffff','#fef9c3','#dcfce7','#dbeafe','#fee2e2'].map(c => 
+                                                        <button key={c} onClick={() => setSelectedColor(c)} className={`w-8 h-8 rounded-full border shadow-sm ${selectedColor===c?'ring-2 ring-black':''}`} style={{background:c}}></button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <button onClick={assign} className="md:col-span-2 bg-[#006C35] text-white py-2 rounded font-bold hover:bg-green-800 transition">إضافة للجدول</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* منطقة الجدول (للعرض والطباعة) */}
+                        {activeTab === 'assignments' && (
+                            <div>
+                                <div className="flex justify-between items-center mb-4 no-print">
+                                    <h2 className="text-2xl font-bold text-gray-800">معاينة الجدول</h2>
+                                    <button onClick={() => window.print()} className="bg-blue-600 text-white px-4 py-2 rounded flex items-center gap-2 hover:bg-blue-700"><Printer className="w-5 h-5"/> طباعة</button>
+                                </div>
+
+                                {groupedAssignments.length > 0 ? (
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-right border-collapse">
+                                            <thead>
+                                                <tr className="hidden print:table-row">
+                                                    <th colSpan="4" className="title-row text-center py-3 text-xl font-bold border border-black bg-gray-100">
+                                                        {finalTask}
+                                                    </th>
+                                                </tr>
+                                                <tr className="hidden print:table-row">
+                                                    <th colSpan="4" className="title-row text-center py-2 text-lg border border-black bg-gray-100">
+                                                        {globalPeriod}
+                                                    </th>
+                                                </tr>
+                                                <tr>
+                                                    <th className="col-header p-2 border border-black bg-[#006C35] text-white w-12 text-center">م</th>
+                                                    <th className="col-header p-2 border border-black bg-[#006C35] text-white w-1/4 text-center">المشرف التربوي</th>
+                                                    <th className="col-header p-2 border border-black bg-[#006C35] text-white text-center">المدارس والتواريخ</th>
+                                                    <th className="col-header p-2 border border-black bg-[#006C35] text-white w-12 text-center no-print">إجراء</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {groupedAssignments.map((g, idx) => (
+                                                    <tr key={idx} className="break-inside-avoid">
+                                                        <td className="border border-black p-2 text-center font-bold">{idx + 1}</td>
+                                                        <td className="border border-black p-2 font-bold text-lg">{g.name}</td>
+                                                        <td className="border border-black p-2">
+                                                            <div className="flex flex-wrap gap-2">
+                                                                {g.schools.map(s => (
+                                                                    <div key={s.id} className="school-badge force-print-bg border border-black rounded px-3 py-1 text-center min-w-[140px] relative group" style={{backgroundColor: s.schoolColor}}>
+                                                                        <div className="font-bold">{s.schoolName}</div>
+                                                                        {s.date && <div className="text-xs border-t border-black/20 mt-1 pt-1">{s.date}</div>}
+                                                                        <button onClick={() => removeItem(s.id, 'assign')} className="no-print absolute top-0 left-0 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity">×</button>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </td>
+                                                        <td className="border border-black p-2 text-center no-print">
+                                                            <button onClick={() => sendWhatsApp(g)} className="text-green-600 hover:text-green-800 p-1" title="إرسال واتساب">
+                                                                <MessageCircle className="w-5 h-5"/>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-20 border-2 border-dashed text-gray-400 no-print">لا توجد بيانات للعرض</div>
+                                )}
+                                
+                                {/* تم حذف التذييل (مدير المكتب والمساعد) بالكامل كما طلبت */}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<SchoolDistributionApp />);
+    </script>
+</body>
+</html>
